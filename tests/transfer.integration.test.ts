@@ -17,7 +17,6 @@ describe('Teste de Integração: API de Transferências + Banco SQLite Real', ()
     }
     db = createDatabase(TEST_DB_PATH);
 
-    // Massa de dados inicial persistida no banco real
     const insertAccount = db.prepare('INSERT INTO accounts (id, holder, balance) VALUES (?, ?, ?)');
     insertAccount.run(1, 'Conta Origem - João', 1000.0);
     insertAccount.run(2, 'Conta Destino - Maria', 200.0);
@@ -46,7 +45,6 @@ describe('Teste de Integração: API de Transferências + Banco SQLite Real', ()
       status: 'COMPLETED',
     });
 
-    // Verificação direta no banco de dados real (Oráculo de persistência)
     const origin = db.prepare('SELECT balance FROM accounts WHERE id = 1').get() as unknown as { balance: number };
     const destination = db.prepare('SELECT balance FROM accounts WHERE id = 2').get() as unknown as { balance: number };
     const transfersCount = db.prepare('SELECT COUNT(*) as total FROM transfers').get() as unknown as { total: number };
@@ -66,7 +64,6 @@ describe('Teste de Integração: API de Transferências + Banco SQLite Real', ()
 
     expect(response.body.error).toBe('Saldo insuficiente para realizar a transferência.');
 
-    // Garante que nenhuma alteração parcial foi gravada
     const origin = db.prepare('SELECT balance FROM accounts WHERE id = 1').get() as unknown as { balance: number };
     const destination = db.prepare('SELECT balance FROM accounts WHERE id = 2').get() as unknown as { balance: number };
     const transfersCount = db.prepare('SELECT COUNT(*) as total FROM transfers').get() as unknown as { total: number };
@@ -86,7 +83,6 @@ describe('Teste de Integração: API de Transferências + Banco SQLite Real', ()
 
     expect(response.body.error).toBe('Conta de origem ou destino não encontrada.');
 
-    // Prova que o ROLLBACK desfez o débito executado antes da verificação do destino
     const origin = db.prepare('SELECT balance FROM accounts WHERE id = 1').get() as unknown as { balance: number };
     const transfersCount = db.prepare('SELECT COUNT(*) as total FROM transfers').get() as unknown as { total: number };
 

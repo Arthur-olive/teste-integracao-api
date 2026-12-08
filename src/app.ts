@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
+
 interface AccountRow {
   id: number;
   holder: string;
@@ -38,13 +39,11 @@ export function createApp(db: DatabaseSync) {
         throw new Error('INSUFFICIENT_FUNDS');
       }
 
-      // 1ª escrita no banco: debita a conta de origem
       db.prepare('UPDATE accounts SET balance = balance - ? WHERE id = ?').run(
         amount,
         fromAccountId
       );
 
-      // Verifica destino após o débito para testar atomicidade e rollback caso falhe
       const destination = db
         .prepare('SELECT id, holder, balance FROM accounts WHERE id = ?')
         .get(toAccountId) as unknown as AccountRow | undefined;
@@ -53,13 +52,11 @@ export function createApp(db: DatabaseSync) {
         throw new Error('DESTINATION_NOT_FOUND');
       }
 
-      // 2ª escrita no banco: credita a conta de destino
       db.prepare('UPDATE accounts SET balance = balance + ? WHERE id = ?').run(
         amount,
         toAccountId
       );
 
-      // 3ª escrita no banco: registra histórico da transferência
       const info = db
         .prepare(
           'INSERT INTO transfers (from_account_id, to_account_id, amount) VALUES (?, ?, ?)'
